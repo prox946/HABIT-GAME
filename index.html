@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Habit Game Pro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial;
+      background: #020617;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 { margin-bottom: 5px; }
+
+    #stats {
+      margin-bottom: 15px;
+      font-size: 16px;
+    }
+
+    input {
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      width: 60%;
+    }
+
+    button {
+      padding: 10px;
+      margin: 5px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .habit {
+      background: #1e293b;
+      margin: 10px auto;
+      padding: 15px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 400px;
+    }
+
+    .done {
+      background: #16a34a;
+    }
+
+    .bar {
+      height: 10px;
+      background: gray;
+      border-radius: 10px;
+      margin: 10px auto;
+      width: 80%;
+    }
+
+    .fill {
+      height: 10px;
+      background: limegreen;
+      border-radius: 10px;
+      width: 0%;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🔥 Habit Game Pro</h1>
+
+<div id="stats"></div>
+
+<div class="bar">
+  <div id="xpBar" class="fill"></div>
+</div>
+
+<input id="newHabit" placeholder="Add a habit..." />
+<button onclick="addHabit()">Add</button>
+
+<div id="habits"></div>
+
+<script>
+let habits = JSON.parse(localStorage.getItem("habits")) || [];
+let lastDate = localStorage.getItem("lastDate") || "";
+let streak = parseInt(localStorage.getItem("streak")) || 0;
+let xp = parseInt(localStorage.getItem("xp")) || 0;
+let level = parseInt(localStorage.getItem("level")) || 1;
+let history = JSON.parse(localStorage.getItem("history")) || [];
+
+function today() {
+  return new Date().toDateString();
+}
+
+function checkNewDay() {
+  if (lastDate !== today()) {
+    if (habits.length > 0 && habits.every(h => h.done)) {
+      streak++;
+      history.push(1);
+    } else {
+      streak = 0;
+      history.push(0);
+    }
+
+    if (history.length > 7) history.shift();
+
+    habits.forEach(h => h.done = false);
+    lastDate = today();
+    save();
+  }
+}
+
+function save() {
+  localStorage.setItem("habits", JSON.stringify(habits));
+  localStorage.setItem("lastDate", lastDate);
+  localStorage.setItem("streak", streak);
+  localStorage.setItem("xp", xp);
+  localStorage.setItem("level", level);
+  localStorage.setItem("history", JSON.stringify(history));
+}
+
+function render() {
+  let container = document.getElementById("habits");
+  container.innerHTML = "";
+
+  let completed = habits.filter(h => h.done).length;
+  let total = habits.length;
+
+  document.getElementById("stats").innerText =
+    `🔥 Streak: ${streak} | ⭐ Level: ${level} | XP: ${xp}`;
+
+  document.getElementById("xpBar").style.width =
+    (xp % 100) + "%";
+
+  habits.forEach((habit, index) => {
+    let div = document.createElement("div");
+    div.className = "habit " + (habit.done ? "done" : "");
+
+    div.innerHTML = `
+      <h3>${habit.name}</h3>
+      <button onclick="toggle(${index})">
+        ${habit.done ? "Undo" : "Done"}
+      </button>
+      <button onclick="removeHabit(${index})">❌</button>
+    `;
+
+    container.appendChild(div);
+  });
+
+  // Weekly display
+  let week = history.map(d => d ? "✅" : "❌").join(" ");
+  let weekDiv = document.createElement("div");
+  weekDiv.innerHTML = `<p>Last 7 days: ${week}</p>`;
+  container.appendChild(weekDiv);
+}
+
+function toggle(index) {
+  if (!habits[index].done) {
+    xp += 10;
+  } else {
+    xp -= 10;
+  }
+
+  habits[index].done = !habits[index].done;
+
+  if (xp >= level * 100) {
+    xp = 0;
+    level++;
+  }
+
+  save();
+  render();
+}
+
+function addHabit() {
+  let input = document.getElementById("newHabit");
+  if (input.value.trim() === "") return;
+
+  habits.push({ name: input.value, done: false });
+  input.value = "";
+
+  save();
+  render();
+}
+
+function removeHabit(index) {
+  habits.splice(index, 1);
+  save();
+  render();
+}
+
+checkNewDay();
+render();
+</script>
+
+</body>
+</html>
